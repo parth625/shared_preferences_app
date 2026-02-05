@@ -2,19 +2,18 @@ import 'dart:developer';
 
 import 'package:flutter/material.dart';
 import 'package:animated_custom_dropdown/custom_dropdown.dart';
+import 'package:flutter/services.dart';
 import 'package:shared_pref_app/models/user.dart';
-import 'package:shared_pref_app/pages/display_page.dart';
 import 'package:shared_pref_app/services/shared_pref_service.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
-class HomePage extends StatefulWidget {
-  const HomePage({super.key});
+class AddStudentPage extends StatefulWidget {
+  const AddStudentPage({super.key});
 
   @override
-  State<HomePage> createState() => _HomePageState();
+  State<AddStudentPage> createState() => _AddStudentPageState();
 }
 
-class _HomePageState extends State<HomePage> {
+class _AddStudentPageState extends State<AddStudentPage> {
   final GlobalKey<FormState> _formKey = GlobalKey<FormState>();
 
   TextEditingController firstNameController = TextEditingController();
@@ -42,6 +41,23 @@ class _HomePageState extends State<HomePage> {
   /// List of cities
   List<String> cityList = [];
 
+  int? lastRollNo, nextRollNo;
+
+  @override
+  void initState() {
+    super.initState();
+    loadLastRollNo();
+  }
+
+  Future<void> loadLastRollNo() async {
+    lastRollNo = await SharedPrefService.getLastStudentRollNo();
+
+    setState(() {
+      nextRollNo = lastRollNo! + 1;
+      rollNoController.text = nextRollNo.toString();
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -58,6 +74,27 @@ class _HomePageState extends State<HomePage> {
                 Text(
                   'User Form',
                   style: TextStyle(fontSize: 25, fontWeight: FontWeight.bold),
+                ),
+
+                // Roll no
+                TextFormField(
+                  controller: rollNoController,
+                  keyboardType: TextInputType.number,
+                  inputFormatters: <TextInputFormatter>[
+                    FilteringTextInputFormatter.digitsOnly,
+                  ],
+                  decoration: InputDecoration(
+                    hintText: 'Enter Roll no.',
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(15),
+                    ),
+                  ),
+                  validator: (value) {
+                    if (value == null || value.isEmpty) {
+                      return "Please enter roll no";
+                    }
+                    return null;
+                  },
                 ),
 
                 // First Name
@@ -94,24 +131,6 @@ class _HomePageState extends State<HomePage> {
                   },
                 ),
 
-                // Roll no
-                TextFormField(
-                  controller: rollNoController,
-                  keyboardType: TextInputType.number,
-                  decoration: InputDecoration(
-                    hintText: 'Enter Roll no.',
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(15),
-                    ),
-                  ),
-                  validator: (value) {
-                    if (value == null || value.isEmpty) {
-                      return "Please enter roll no";
-                    }
-                    return null;
-                  },
-                ),
-
                 // Student's class
                 CustomDropdown(
                   items: studentClasses,
@@ -125,6 +144,7 @@ class _HomePageState extends State<HomePage> {
                   },
                   decoration: CustomDropdownDecoration(
                     closedBorder: BoxBorder.all(),
+                    closedFillColor: Colors.transparent,
                   ),
                   onChanged: (value) {
                     setState(() {
@@ -144,7 +164,9 @@ class _HomePageState extends State<HomePage> {
                   },
                   decoration: CustomDropdownDecoration(
                     closedBorder: BoxBorder.all(),
+                    closedFillColor: Colors.transparent,
                   ),
+
                   onChanged: (value) {
                     setState(() {
                       selectedState = value;
@@ -160,6 +182,9 @@ class _HomePageState extends State<HomePage> {
                   hintText: "Select cities",
                   enabled: selectedState != null,
                   items: cityList,
+                  disabledDecoration: CustomDropdownDisabledDecoration(
+                    border: BoxBorder.all(),
+                  ),
                   listValidator: (value) {
                     if (selectedCities.isEmpty) {
                       return "Please select at least one city";
@@ -168,6 +193,7 @@ class _HomePageState extends State<HomePage> {
                   },
                   decoration: CustomDropdownDecoration(
                     closedBorder: BoxBorder.all(),
+                    closedFillColor: Colors.transparent,
                   ),
                   onListChanged: (values) {
                     setState(() {
@@ -195,16 +221,33 @@ class _HomePageState extends State<HomePage> {
                         cities: cities,
                       );
 
-                      await SharedPrefService.addStudent(student);
+                      try {
+                        await SharedPrefService.addStudent(student);
 
-                      setState(() {});
+                        setState(() {});
 
-                      log('Added');
+                        log('Added');
 
-                      Navigator.pop(context);
+                        Navigator.pop(context);
+                      } catch (e) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            content: Text(
+                              "Student with Roll no $rollNo already exists",
+                            ),
+                          ),
+                        );
+                      }
                     }
                   },
-                  child: Text('Add Student'),
+                  style: ElevatedButton.styleFrom(
+                    minimumSize: Size(200, 50),
+                    backgroundColor: Colors.blue[400],
+                  ),
+                  child: Text(
+                    'Add Student',
+                    style: TextStyle(fontSize: 20, color: Colors.white),
+                  ),
                 ),
               ],
             ),

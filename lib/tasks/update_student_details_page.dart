@@ -57,17 +57,17 @@ class _UpdateStudentDetailsPageState extends State<UpdateStudentDetailsPage> {
 
   @override
   void initState() {
+    super.initState();
+    rollNoController.text = widget.rollNo.toString();
     firstNameController.text = widget.firstName;
     lastNameController.text = widget.lastName;
-    rollNoController.text = widget.rollNo.toString();
-
+    selectedClass = widget.studentClass;
     selectedState = widget.state;
     cityList = stateCityMap[widget.state] ?? [];
 
     selectedCities = widget.cities
         .where((city) => cityList.contains(city))
         .toList();
-    super.initState();
   }
 
   @override
@@ -91,15 +91,18 @@ class _UpdateStudentDetailsPageState extends State<UpdateStudentDetailsPage> {
               mainAxisAlignment: .center,
               spacing: 20,
               children: [
-
                 // Roll no
                 TextFormField(
                   controller: rollNoController,
                   enabled: false,
+                  style: TextStyle(color: Colors.black87),
                   keyboardType: TextInputType.number,
                   decoration: InputDecoration(
                     hintText: 'Enter Roll no.',
                     border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(15),
+                    ),
+                    disabledBorder: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(15),
                     ),
                   ),
@@ -147,8 +150,6 @@ class _UpdateStudentDetailsPageState extends State<UpdateStudentDetailsPage> {
                   },
                 ),
 
-
-
                 // Student's class
                 CustomDropdown(
                   items: studentClasses,
@@ -174,6 +175,7 @@ class _UpdateStudentDetailsPageState extends State<UpdateStudentDetailsPage> {
                 CustomDropdown(
                   hintText: "Select State",
                   initialItem: widget.state,
+
                   items: stateCityMap.keys.toList(),
                   validator: (value) {
                     if (value == null || value.isEmpty) {
@@ -202,7 +204,7 @@ class _UpdateStudentDetailsPageState extends State<UpdateStudentDetailsPage> {
                   items: cityList,
                   initialItems: selectedCities,
                   listValidator: (value) {
-                    if (selectedCities.isEmpty) {
+                    if (value.isEmpty) {
                       return "Please select at least one city";
                     }
                     return null;
@@ -224,13 +226,7 @@ class _UpdateStudentDetailsPageState extends State<UpdateStudentDetailsPage> {
                     Expanded(
                       child: ElevatedButton(
                         onPressed: () async {
-                          await SharedPrefService.deleteStudent(widget.rollNo).then((value){
-                            Navigator.pop(context);
-                          });
-
-                          log('Deleted');
-
-
+                          _showDialog(context);
                         },
                         style: ElevatedButton.styleFrom(
                           shape: RoundedRectangleBorder(
@@ -261,7 +257,7 @@ class _UpdateStudentDetailsPageState extends State<UpdateStudentDetailsPage> {
                             String state = selectedState ?? '';
                             List<String> cities = selectedCities;
 
-                            Student student = Student(
+                            Student updatedStudent = Student(
                               rollNo: rollNo,
                               firstName: firstName,
                               lastName: lastName,
@@ -270,13 +266,23 @@ class _UpdateStudentDetailsPageState extends State<UpdateStudentDetailsPage> {
                               cities: cities,
                             );
 
-                            await SharedPrefService.addStudent(student);
+                            try {
+                              await SharedPrefService.updateStudent(
+                                updatedStudent,
+                              );
 
-                            setState(() {});
+                              setState(() {});
 
-                            log('Added');
+                              log('Updated');
 
-                            Navigator.pop(context);
+                              Navigator.pop(context);
+                            } catch (e) {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(
+                                  content: Text("Student data not updated"),
+                                ),
+                              );
+                            }
                           }
                         },
                         child: Text(
@@ -292,6 +298,45 @@ class _UpdateStudentDetailsPageState extends State<UpdateStudentDetailsPage> {
           ),
         ),
       ),
+    );
+  }
+
+  Future _showDialog(BuildContext context) {
+    return showDialog(
+      context: context,
+      builder: (BuildContext context) {
+        return AlertDialog(
+          title: Text('Delete'),
+          content: Text(
+            'Are you sure you want to delete this record?',
+            style: TextStyle(fontSize: 18),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () {
+                Navigator.pop(context);
+              },
+              child: Text(
+                'No',
+                style: TextStyle(fontSize: 18, color: Colors.black),
+              ),
+            ),
+            TextButton(
+              onPressed: () async {
+                await SharedPrefService.deleteStudent(widget.rollNo).then((_) {
+                  Navigator.pop(context);
+                  Navigator.pop(context);
+                });
+                log('Deleted');
+              },
+              child: Text(
+                'Yes',
+                style: TextStyle(fontSize: 18, color: Colors.red),
+              ),
+            ),
+          ],
+        );
+      },
     );
   }
 }
