@@ -48,6 +48,8 @@ class SharedPrefService {
 
     setLastStudentRollNo(students[0].rollNo);
 
+    students.sort((a, b) => a.rollNo.compareTo(b.rollNo));
+
     await saveAll(students);
   }
 

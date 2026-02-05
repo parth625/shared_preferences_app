@@ -314,7 +314,7 @@ class _UpdateStudentDetailsPageState extends State<UpdateStudentDetailsPage> {
           actions: [
             TextButton(
               onPressed: () {
-                Navigator.pop(context);
+                Navigator.pop(context, true);
               },
               child: Text(
                 'No',

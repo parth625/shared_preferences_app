@@ -228,7 +228,7 @@ class _AddStudentPageState extends State<AddStudentPage> {
 
                         log('Added');
 
-                        Navigator.pop(context);
+                        Navigator.pop(context, true);
                       } catch (e) {
                         ScaffoldMessenger.of(context).showSnackBar(
                           SnackBar(
