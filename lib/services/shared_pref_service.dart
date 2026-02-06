@@ -5,6 +5,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 class SharedPrefService {
   static String key = 'students';
+  static String favKey = 'favourite_students';
 
   /// Fetch all student list
   static Future<List<Student>> getAllStudents() async {
@@ -32,8 +33,6 @@ class SharedPrefService {
 
   /// Add student
   static Future<void> addStudent(Student student) async {
-    SharedPreferences prefs = await SharedPreferences.getInstance();
-
     List<Student> students = await getAllStudents();
 
     bool isExists = students.any((e) => e.rollNo == student.rollNo);
@@ -44,15 +43,10 @@ class SharedPrefService {
 
     students.add(student);
 
-    students.sort((a, b) => b.rollNo.compareTo(a.rollNo));
-
-    setLastStudentRollNo(students[0].rollNo);
-
-    students.sort((a, b) => a.rollNo.compareTo(b.rollNo));
-
     await saveAll(students);
-  }
 
+    setLastStudentRollNo(students);
+  }
 
   /// Delete the student
   static Future<void> deleteStudent(int rollNo) async {
@@ -63,6 +57,8 @@ class SharedPrefService {
     students.removeWhere((e) => e.rollNo == rollNo);
 
     await saveAll(students);
+
+    setLastStudentRollNo(students);
   }
 
   /// Update student details
@@ -79,44 +75,29 @@ class SharedPrefService {
       students[index] = updatedStudent;
 
       await saveAll(students);
-
-
     } else {
       throw Exception("Student not found");
     }
   }
 
   /// Clear all shared preferences data
-  static Future<void> clearData()async {
+  static Future<void> clearData() async {
     SharedPreferences prefs = await SharedPreferences.getInstance();
 
     await prefs.clear();
   }
 
-  static Future<void> setLastStudentRollNo(int rollNo)async{
+  static Future<void> setLastStudentRollNo(List<Student> students) async {
     SharedPreferences prefs = await SharedPreferences.getInstance();
 
-    await prefs.setInt('last_roll_no', rollNo);
+    students.sort((a, b) => b.rollNo.compareTo(a.rollNo));
+
+    await prefs.setInt('last_roll_no', students[0].rollNo);
   }
 
-  static Future<int> getLastStudentRollNo() async{
+  static Future<int> getLastStudentRollNo() async {
     SharedPreferences prefs = await SharedPreferences.getInstance();
 
     return prefs.getInt('last_roll_no') ?? 0;
   }
-
-  // static Future<int> getLastStudentRollNo() async{
-  //
-  //
-  //
-  //   List<Student> students = await getAllStudents();
-  //
-  //   List<Student> sortedList = students;
-  //
-  //   sortedList.sort((a, b) => b.rollNo.compareTo(a.rollNo));
-  //
-  //   int lastRollNo = sortedList[0].rollNo;
-  //
-  //   return sortedList[0].rollNo + 1;
-  // }
 }

@@ -67,15 +67,11 @@ class _AddStudentPageState extends State<AddStudentPage> {
           key: _formKey,
           child: Container(
             padding: EdgeInsets.all(10),
+            margin: EdgeInsets.only(top: 20),
             child: Column(
               mainAxisAlignment: .center,
               spacing: 20,
               children: [
-                Text(
-                  'User Form',
-                  style: TextStyle(fontSize: 25, fontWeight: FontWeight.bold),
-                ),
-
                 // Roll no
                 TextFormField(
                   controller: rollNoController,
@@ -85,6 +81,7 @@ class _AddStudentPageState extends State<AddStudentPage> {
                   ],
                   decoration: InputDecoration(
                     hintText: 'Enter Roll no.',
+                    label: Text('Roll No.'),
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(15),
                     ),
@@ -102,6 +99,7 @@ class _AddStudentPageState extends State<AddStudentPage> {
                   controller: firstNameController,
                   decoration: InputDecoration(
                     hintText: 'Enter First Name',
+                    label: Text('First Name'),
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(15),
                     ),
@@ -119,6 +117,7 @@ class _AddStudentPageState extends State<AddStudentPage> {
                   controller: lastNameController,
                   decoration: InputDecoration(
                     hintText: 'Enter Last Name',
+                    label: Text('Last Name'),
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(15),
                     ),
@@ -136,14 +135,17 @@ class _AddStudentPageState extends State<AddStudentPage> {
                   items: studentClasses,
 
                   hintText: "Select Class",
+
                   validator: (value) {
                     if (value == null || value.isEmpty) {
                       return "Please select class";
                     }
                     return null;
                   },
+
                   decoration: CustomDropdownDecoration(
                     closedBorder: BoxBorder.all(),
+
                     closedFillColor: Colors.transparent,
                   ),
                   onChanged: (value) {
@@ -182,6 +184,7 @@ class _AddStudentPageState extends State<AddStudentPage> {
                   hintText: "Select cities",
                   enabled: selectedState != null,
                   items: cityList,
+
                   disabledDecoration: CustomDropdownDisabledDecoration(
                     border: BoxBorder.all(),
                   ),

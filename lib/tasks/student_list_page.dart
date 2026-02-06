@@ -16,20 +16,26 @@ class StudentListPage extends StatefulWidget {
   State<StudentListPage> createState() => _StudentListPageState();
 }
 
-class _StudentListPageState extends State<StudentListPage> {
-  final searchController = TextEditingController();
+class _StudentListPageState extends State<StudentListPage>
+    with SingleTickerProviderStateMixin {
+  TextEditingController searchController = TextEditingController();
+  TabController? _tabBarController;
 
   List<Student> allStudents = [];
   List<Student> filteredStudents = [];
+  List<int> favStudents = [];
 
   Timer? _debounce;
 
   @override
   void initState() {
+    _tabBarController = TabController(length: 2, vsync: this);
     loadStudents();
+
     super.initState();
   }
 
+  /// Fetch all students
   Future<void> loadStudents() async {
     List<Student> students = await SharedPrefService.getAllStudents();
 
@@ -39,13 +45,13 @@ class _StudentListPageState extends State<StudentListPage> {
     });
   }
 
+  /// Search on debounce
   void onFilterSearch(String query) {
     if (_debounce?.isActive ?? false) {
       _debounce?.cancel();
     }
 
     _debounce = Timer(Duration(milliseconds: 500), () {
-
       searchFilter(query);
     });
   }
@@ -56,6 +62,7 @@ class _StudentListPageState extends State<StudentListPage> {
     _debounce?.cancel();
   }
 
+  /// Search student by name
   void searchFilter(String query) {
     if (query.isEmpty) {
       filteredStudents = allStudents;
@@ -76,8 +83,9 @@ class _StudentListPageState extends State<StudentListPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      backgroundColor: Colors.grey[200],
       appBar: AppBar(
-        title: Text('Students List with Changed'),
+        title: Text('Students List'),
         actions: [
           IconButton(
             onPressed: () {
@@ -87,78 +95,30 @@ class _StudentListPageState extends State<StudentListPage> {
           ),
         ],
       ),
+
       body: Column(
         children: [
-          SizedBox(height: 70, child: _searchField()),
+          TabBar(
+            controller: _tabBarController,
+            padding: EdgeInsets.only(top: 10),
+            indicatorSize: TabBarIndicatorSize.tab,
+            indicatorColor: Colors.blue,
+            tabs: [
+              Text(
+                'Students',
+                style: TextStyle(fontSize: 20, color: Colors.black),
+              ),
+              Text(
+                'Favourite',
+                style: TextStyle(fontSize: 20, color: Colors.black),
+              ),
+            ],
+          ),
           Expanded(
-            child: filteredStudents.isEmpty
-                ? Center(
-                    child: Text(
-                      'No student data exists.',
-                      style: TextStyle(fontSize: 18),
-                    ),
-                  )
-                : ListView.builder(
-                    itemCount: filteredStudents.length,
-                    itemBuilder: (context, index) {
-                      Student student = filteredStudents[index];
-
-                      return Card(
-                        elevation: 5,
-                        shadowColor: Colors.black,
-                        margin: EdgeInsets.symmetric(
-                          horizontal: 5,
-                          vertical: 10,
-                        ),
-                        child: ListTile(
-                          minTileHeight: 90,
-                          onTap: () async {
-                            final result = await Navigator.push(
-                              context,
-                              MaterialPageRoute(
-                                builder: (context) => UpdateStudentDetailsPage(
-                                  rollNo: student.rollNo,
-                                  firstName: student.firstName,
-                                  lastName: student.lastName,
-                                  state: student.state,
-                                  studentClass: student.studentClass,
-                                  cities: student.cities,
-                                ),
-                              ),
-                            );
-
-                            if (result != null && result is String) {
-                              setState(() {
-                                loadStudents();
-                              });
-                            } else {
-                              loadStudents();
-                            }
-                          },
-                          title: Text(
-                            '${student.firstName} '
-                            '${student.lastName}',
-                            style: TextStyle(
-                              fontSize: 18,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                          subtitle: Text(
-                            'Cities: ${student.cities.join(', ')}',
-                            style: TextStyle(fontSize: 18),
-                          ),
-                          leading: Text(
-                            '${student.rollNo}',
-                            style: TextStyle(fontSize: 18),
-                          ),
-                          trailing: Text(
-                            student.studentClass,
-                            style: TextStyle(fontSize: 18),
-                          ),
-                        ),
-                      );
-                    },
-                  ),
+            child: TabBarView(
+              controller: _tabBarController,
+              children: [_studentList(), _favouriteStudentList()],
+            ),
           ),
         ],
       ),
@@ -174,6 +134,13 @@ class _StudentListPageState extends State<StudentListPage> {
             setState(() {
               loadStudents();
             });
+
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(
+                content: Text('Student added'),
+                backgroundColor: Colors.green,
+              ),
+            );
           } else {
             setState(() {});
           }
@@ -185,16 +152,229 @@ class _StudentListPageState extends State<StudentListPage> {
     );
   }
 
+  Widget _studentList() {
+    return Column(
+      children: [
+        SizedBox(height: 70, child: _searchField()),
+        Expanded(
+          child: filteredStudents.isEmpty
+              ? Center(
+                  child: Text(
+                    'No student data exists.',
+                    style: TextStyle(fontSize: 18),
+                  ),
+                )
+              : ListView.builder(
+                  itemCount: filteredStudents.length,
+                  itemBuilder: (context, index) {
+                    Student student = filteredStudents[index];
+
+                    return Card(
+                      elevation: 0,
+                      shadowColor: Colors.black,
+                      margin: EdgeInsets.symmetric(horizontal: 5, vertical: 10),
+
+                      child: ListTile(
+                        isThreeLine: true,
+                        onTap: () async {
+                          final result = await Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (context) => UpdateStudentDetailsPage(
+                                rollNo: student.rollNo,
+                                firstName: student.firstName,
+                                lastName: student.lastName,
+                                state: student.state,
+                                studentClass: student.studentClass,
+                                cities: student.cities,
+                              ),
+                            ),
+                          );
+
+                          if (result != null && result is String) {
+                            setState(() {
+                              loadStudents();
+                            });
+                          } else {
+                            loadStudents();
+                          }
+                        },
+                        title: Text(
+                          '${student.firstName} '
+                          '${student.lastName}',
+                          style: TextStyle(
+                            fontSize: 18,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                        subtitle: Column(
+                          crossAxisAlignment: .start,
+                          children: [
+                            Text(
+                              'Cities: ${student.cities.join(', ')}',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(fontSize: 18),
+                            ),
+                            Text(
+                              'Class: ${student.studentClass}',
+                              style: TextStyle(fontSize: 18),
+                            ),
+                          ],
+                        ),
+                        leading: SizedBox(
+                          width: 70,
+                          child: Center(
+                            child: CircleAvatar(
+                              radius: 27,
+                              backgroundColor: Colors.blueGrey[100],
+                              child: Text(
+                                '${student.rollNo}',
+                                style: TextStyle(fontSize: 18),
+                              ),
+                            ),
+                          ),
+                        ),
+                        trailing: Switch(
+                          value: student.isFavourite,
+                          onChanged: (value) {
+                            setState(() {
+                              student.isFavourite = value;
+
+                              if (student.isFavourite) {
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  SnackBar(
+                                    content: Text('Added to favourites'),
+                                    backgroundColor: Colors.green,
+                                    duration: Duration(milliseconds: 700),
+                                  ),
+                                );
+                              } else {
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  SnackBar(
+                                    content: Text('Removed from favourites'),
+                                    backgroundColor: Colors.red[500],
+                                    duration: Duration(milliseconds: 700),
+                                  ),
+                                );
+                              }
+
+                              SharedPrefService.updateStudent(student);
+                            });
+                          },
+                        ),
+                      ),
+                    );
+                  },
+                ),
+        ),
+      ],
+    );
+  }
+
+  Widget _favouriteStudentList() {
+    List<Student>? favouriteList = filteredStudents
+        .where((student) => student.isFavourite == true)
+        .toList();
+    return ListView.builder(
+      itemCount: favouriteList.length,
+      itemBuilder: (context, index) {
+        Student student = favouriteList[index];
+        return ListTile(
+          isThreeLine: true,
+          onTap: () async {
+            final result = await Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (context) => UpdateStudentDetailsPage(
+                  rollNo: student.rollNo,
+                  firstName: student.firstName,
+                  lastName: student.lastName,
+                  state: student.state,
+                  studentClass: student.studentClass,
+                  cities: student.cities,
+                ),
+              ),
+            );
+
+            if (result != null && result is String) {
+              setState(() {
+                loadStudents();
+              });
+            } else {
+              loadStudents();
+            }
+          },
+          title: Text(
+            '${student.firstName} '
+            '${student.lastName}',
+            style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+          ),
+          subtitle: Column(
+            crossAxisAlignment: .start,
+            children: [
+              Text(
+                'Cities: ${student.cities.join(', ')}',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(fontSize: 18),
+              ),
+              Text(
+                'Class: ${student.studentClass}',
+                style: TextStyle(fontSize: 18),
+              ),
+            ],
+          ),
+          leading: SizedBox(
+            width: 70,
+            child: Center(
+              child: CircleAvatar(
+                radius: 27,
+                backgroundColor: Colors.blueGrey[100],
+                child: Text(
+                  '${student.rollNo}',
+                  style: TextStyle(fontSize: 18),
+                ),
+              ),
+            ),
+          ),
+          trailing: Switch(
+            value: student.isFavourite,
+            onChanged: (value) {
+              setState(() {
+                student.isFavourite = value;
+
+                if(!student.isFavourite){
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      content: Text('Removed from favourites'),
+                      backgroundColor: Colors.red[500],
+                      duration: Duration(milliseconds: 700),
+                    ),
+                  );
+                }
+
+                SharedPrefService.updateStudent(student);
+              });
+            },
+          ),
+        );
+      },
+    );
+  }
+
   Widget _searchField() {
     return Container(
+      color: Colors.transparent,
       margin: EdgeInsets.symmetric(horizontal: 10, vertical: 10),
       child: Container(
-        padding: EdgeInsets.symmetric(vertical: 10, horizontal: 15),
+        padding: EdgeInsets.symmetric(vertical: 15, horizontal: 15),
 
         height: MediaQuery.sizeOf(context).height * 0.055,
-        // height: 50,
+
         width: MediaQuery.sizeOf(context).width * 0.95,
         decoration: BoxDecoration(
+          color: Colors.grey[100],
           border: BoxBorder.all(),
           borderRadius: BorderRadius.circular(25),
         ),
@@ -225,15 +405,16 @@ class _StudentListPageState extends State<StudentListPage> {
     String? selectedValue = "Roll No ↓";
 
     return showModalBottomSheet(
-      constraints: BoxConstraints(maxHeight: 150),
+      constraints: BoxConstraints(maxHeight: 300),
       context: context,
       builder: (context) {
         return Padding(
           padding: const EdgeInsets.all(12.0),
           child: SizedBox(
+            // height: 300,
             width: MediaQuery.sizeOf(context).width,
             child: Column(
-              mainAxisAlignment: .center,
+              mainAxisAlignment: .start,
               crossAxisAlignment: .start,
               children: [
                 Text('Select Sort'),

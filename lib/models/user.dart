@@ -5,6 +5,7 @@ class Student {
   final String studentClass;
   final String state;
   final List<String> cities;
+  bool isFavourite;
 
   Student({
     required this.rollNo,
@@ -13,6 +14,7 @@ class Student {
     required this.studentClass,
     required this.state,
     required this.cities,
+    this.isFavourite = false,
   });
 
   Student copyWith({
@@ -21,6 +23,7 @@ class Student {
     String? studentClass,
     String? state,
     List<String>? cities,
+    bool? isFavourite,
   }) {
     return Student(
       rollNo: rollNo,
@@ -29,6 +32,7 @@ class Student {
       studentClass: studentClass ?? this.studentClass,
       state: state ?? this.state,
       cities: cities ?? this.cities,
+      isFavourite: isFavourite ?? this.isFavourite,
     );
   }
 
@@ -39,6 +43,7 @@ class Student {
     'state': state,
     'studentClass': studentClass,
     'cities': cities,
+    'isFavourite': isFavourite,
   };
 
   factory Student.fromJson(Map<String, dynamic> json) {
@@ -50,6 +55,7 @@ class Student {
       state: json['state'],
       studentClass: json['studentClass'],
       cities: List<String>.from(json['cities']),
+      isFavourite: json['isFavourite'],
     );
   }
 }

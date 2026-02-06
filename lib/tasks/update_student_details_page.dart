@@ -95,10 +95,13 @@ class _UpdateStudentDetailsPageState extends State<UpdateStudentDetailsPage> {
                 TextFormField(
                   controller: rollNoController,
                   enabled: false,
+
                   style: TextStyle(color: Colors.black87),
                   keyboardType: TextInputType.number,
                   decoration: InputDecoration(
                     hintText: 'Enter Roll no.',
+                    filled: true,
+                    fillColor: Colors.grey.shade200,
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(15),
                     ),
@@ -257,6 +260,7 @@ class _UpdateStudentDetailsPageState extends State<UpdateStudentDetailsPage> {
                             String state = selectedState ?? '';
                             List<String> cities = selectedCities;
 
+
                             Student updatedStudent = Student(
                               rollNo: rollNo,
                               firstName: firstName,
@@ -275,6 +279,7 @@ class _UpdateStudentDetailsPageState extends State<UpdateStudentDetailsPage> {
 
                               log('Updated');
 
+                              if (!context.mounted) return;
                               Navigator.pop(context);
                             } catch (e) {
                               ScaffoldMessenger.of(context).showSnackBar(
@@ -324,6 +329,7 @@ class _UpdateStudentDetailsPageState extends State<UpdateStudentDetailsPage> {
             TextButton(
               onPressed: () async {
                 await SharedPrefService.deleteStudent(widget.rollNo).then((_) {
+                  if (!context.mounted) return;
                   Navigator.pop(context);
                   Navigator.pop(context);
                 });
