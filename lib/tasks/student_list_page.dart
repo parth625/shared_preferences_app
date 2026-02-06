@@ -76,7 +76,7 @@ class _StudentListPageState extends State<StudentListPage> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: Text('Students List'),
+        title: Text('Students List with Changed'),
         actions: [
           IconButton(
             onPressed: () {
