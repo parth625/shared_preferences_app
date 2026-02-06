@@ -175,7 +175,7 @@ class _StudentListPageState extends State<StudentListPage>
                       margin: EdgeInsets.symmetric(horizontal: 5, vertical: 10),
 
                       child: ListTile(
-                        isThreeLine: true,
+                        isThreeLine: false  ,
                         onTap: () async {
                           final result = await Navigator.push(
                             context,
@@ -212,7 +212,7 @@ class _StudentListPageState extends State<StudentListPage>
                           children: [
                             Text(
                               'Cities: ${student.cities.join(', ')}',
-                              maxLines: 1,
+                              maxLines: 2,
                               overflow: TextOverflow.ellipsis,
                               style: TextStyle(fontSize: 18),
                             ),
@@ -258,7 +258,6 @@ class _StudentListPageState extends State<StudentListPage>
                                   ),
                                 );
                               }
-
                               SharedPrefService.updateStudent(student);
                             });
                           },

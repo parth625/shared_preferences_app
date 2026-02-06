@@ -53,7 +53,7 @@ class _AddStudentPageState extends State<AddStudentPage> {
     lastRollNo = await SharedPrefService.getLastStudentRollNo();
 
     setState(() {
-      nextRollNo = lastRollNo! + 1;
+      nextRollNo = (lastRollNo ?? 0) + 1;
       rollNoController.text = nextRollNo.toString();
     });
   }
