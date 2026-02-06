@@ -45,6 +45,7 @@ class _StudentListPageState extends State<StudentListPage> {
     }
 
     _debounce = Timer(Duration(milliseconds: 500), () {
+
       searchFilter(query);
     });
   }
@@ -177,7 +178,8 @@ class _StudentListPageState extends State<StudentListPage> {
             setState(() {});
           }
         },
-        backgroundColor: Colors.blue[400],
+        backgroundColor: Colors.blue[500],
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(35)),
         child: Icon(Icons.add, size: 35, color: Colors.white),
       ),
     );
@@ -185,50 +187,42 @@ class _StudentListPageState extends State<StudentListPage> {
 
   Widget _searchField() {
     return Container(
-      margin: EdgeInsets.symmetric(horizontal: 10),
-      child: Row(
-        children: [
-          Container(
-            padding: EdgeInsets.symmetric(vertical: 10, horizontal: 15),
+      margin: EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+      child: Container(
+        padding: EdgeInsets.symmetric(vertical: 10, horizontal: 15),
 
-            height: MediaQuery.sizeOf(context).height * 0.055,
-            // height: 50,
-            width: MediaQuery.sizeOf(context).width * 0.95,
-            decoration: BoxDecoration(
-              border: BoxBorder.all(),
-              borderRadius: BorderRadius.circular(25),
-            ),
-            child: Row(
-              crossAxisAlignment: .start,
-              children: [
-                Icon(CupertinoIcons.search),
-                SizedBox(width: 5),
-                Expanded(
-                  child: TextField(
-                    onChanged: onFilterSearch,
-                    autofocus: false,
-                    decoration: InputDecoration(
-                      border: InputBorder.none,
-                      hintText: 'Search e.g. Parth Rathod',
-                    ),
-                  ),
+        height: MediaQuery.sizeOf(context).height * 0.055,
+        // height: 50,
+        width: MediaQuery.sizeOf(context).width * 0.95,
+        decoration: BoxDecoration(
+          border: BoxBorder.all(),
+          borderRadius: BorderRadius.circular(25),
+        ),
+        child: Row(
+          crossAxisAlignment: .start,
+          children: [
+            Icon(CupertinoIcons.search),
+            SizedBox(width: 5),
+            Expanded(
+              child: TextField(
+                onChanged: onFilterSearch,
+                onTapOutside: (event) {},
+                autofocus: false,
+                decoration: InputDecoration(
+                  border: InputBorder.none,
+                  hintText: 'Search e.g. Parth Rathod',
                 ),
-              ],
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
 
   Future<dynamic> _showBottomSheet() {
-    List items = [
-      "Name (A - Z)",
-      "Name (Z - A)",
-      "Roll No Ascending",
-      "Roll No Descending",
-    ];
-    String? selectedValue;
+    List items = ["Name (A - Z)", "Name (Z - A)", "Roll No ↓", "Roll No ↑"];
+    String? selectedValue = "Roll No ↓";
 
     return showModalBottomSheet(
       constraints: BoxConstraints(maxHeight: 150),
@@ -253,7 +247,7 @@ class _StudentListPageState extends State<StudentListPage> {
                           ),
                         )
                         .toList(),
-                    hint: Text("Sort"),
+
                     value: selectedValue,
                     onChanged: (value) {
                       setState(() {
@@ -275,14 +269,14 @@ class _StudentListPageState extends State<StudentListPage> {
                         setState(() {});
                         log('Name: Descending');
                         Navigator.pop(context);
-                      } else if (selectedValue == "Roll No Ascending") {
+                      } else if (selectedValue == "Roll No ↓") {
                         filteredStudents.sort(
                           (a, b) => a.rollNo.compareTo(b.rollNo),
                         );
                         setState(() {});
                         log('Roll no Ascending');
                         Navigator.pop(context);
-                      } else if (selectedValue == "Roll No Descending") {
+                      } else if (selectedValue == "Roll No ↑") {
                         filteredStudents.sort(
                           (a, b) => b.rollNo.compareTo(a.rollNo),
                         );
@@ -294,13 +288,13 @@ class _StudentListPageState extends State<StudentListPage> {
 
                     dropdownStyleData: DropdownStyleData(
                       decoration: BoxDecoration(
-                        color: Colors.blue[400],
+                        color: Colors.grey[200],
                         borderRadius: BorderRadius.circular(20),
                       ),
                     ),
                     buttonStyleData: ButtonStyleData(
                       decoration: BoxDecoration(
-                        color: Colors.blue[400],
+                        color: Colors.grey[200],
                         borderRadius: BorderRadius.circular(20),
                       ),
                     ),
