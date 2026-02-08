@@ -190,13 +190,14 @@ class _StudentListPageState extends State<StudentListPage>
         final result = await Navigator.push(
           context,
           MaterialPageRoute(
-            builder: (context) => UpdateStudentDetailsPage(
+            builder: (context) => AddStudentPage(
               rollNo: student.rollNo,
               firstName: student.firstName,
               lastName: student.lastName,
               state: student.state,
               studentClass: student.studentClass,
               cities: student.cities,
+              isUpdate: true,
             ),
           ),
         );
