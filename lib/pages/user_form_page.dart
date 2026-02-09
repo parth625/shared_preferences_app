@@ -208,7 +208,7 @@ class _UserFormPageState extends State<UserFormPage> {
                         state,
                         cities,
                       );
-
+                      if(!context.mounted) return;
                       ScaffoldMessenger.of(context).showSnackBar(
                         SnackBar(
                           content: Text('Data Saved'),

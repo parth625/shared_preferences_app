@@ -6,8 +6,7 @@ import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:shared_pref_app/models/user.dart';
 import 'package:shared_pref_app/services/shared_pref_service.dart';
-import 'package:shared_pref_app/tasks/add_student_page.dart';
-import 'package:shared_pref_app/tasks/update_student_details_page.dart';
+import 'package:shared_pref_app/tasks/add_and_update_student_page.dart';
 
 class StudentListPage extends StatefulWidget {
   const StudentListPage({super.key});
@@ -101,6 +100,7 @@ class _StudentListPageState extends State<StudentListPage>
           TabBar(
             controller: _tabBarController,
             padding: EdgeInsets.only(top: 10),
+
             indicatorSize: TabBarIndicatorSize.tab,
             indicatorColor: Colors.blue,
             tabs: [
@@ -117,6 +117,8 @@ class _StudentListPageState extends State<StudentListPage>
           Expanded(
             child: TabBarView(
               controller: _tabBarController,
+              physics: NeverScrollableScrollPhysics(),
+
               children: [_studentList(), _favouriteStudentList()],
             ),
           ),
@@ -125,9 +127,13 @@ class _StudentListPageState extends State<StudentListPage>
 
       floatingActionButton: FloatingActionButton(
         onPressed: () async {
+          bool isFavouriteAdd = _tabBarController?.index == 1;
           bool result = await Navigator.push(
             context,
-            MaterialPageRoute(builder: (context) => AddStudentPage()),
+            MaterialPageRoute(
+              builder: (context) =>
+                  AddAndUpdateStudentPage(isFavouriteAdd: isFavouriteAdd),
+            ),
           );
 
           if (result) {
@@ -135,6 +141,7 @@ class _StudentListPageState extends State<StudentListPage>
               loadStudents();
             });
 
+            if (!context.mounted) return;
             ScaffoldMessenger.of(context).showSnackBar(
               SnackBar(
                 content: Text('Student added'),
@@ -174,7 +181,53 @@ class _StudentListPageState extends State<StudentListPage>
                       shadowColor: Colors.black,
                       margin: EdgeInsets.symmetric(horizontal: 5, vertical: 10),
 
-                      child: _studentTile(student),
+                      child: Dismissible(
+                        key: Key(student.rollNo.toString()),
+                        confirmDismiss: (direction) async {
+                          if (direction == DismissDirection.endToStart) {
+                            await _showDeleteDialog(
+                              context,
+                              filteredStudents,
+                              index,
+                            );
+                            log('Deleted');
+                          } else if (direction == DismissDirection.startToEnd) {
+                            student.isFavourite = !student.isFavourite;
+
+                            SharedPrefService.updateStudent(student);
+                            setState(() {});
+
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(
+                                content: Text(
+                                  student.isFavourite
+                                      ? 'Added to favourites'
+                                      : 'Removed from favourites',
+                                ),
+                                backgroundColor: student.isFavourite
+                                    ? Colors.green
+                                    : Colors.red,
+                                duration: Duration(milliseconds: 500),
+                              ),
+                            );
+                          }
+                          return null;
+                        },
+                        secondaryBackground: Container(
+                          color: Colors.red[500],
+                          alignment: Alignment.centerRight,
+                          padding: EdgeInsets.only(right: 20),
+                          child: Icon(CupertinoIcons.delete),
+                        ),
+
+                        background: Container(
+                          color: Colors.green[500],
+                          alignment: Alignment.centerLeft,
+                          padding: EdgeInsets.only(left: 20),
+                          child: Icon(CupertinoIcons.star),
+                        ),
+                        child: _studentTile(student),
+                      ),
                     );
                   },
                 ),
@@ -183,6 +236,7 @@ class _StudentListPageState extends State<StudentListPage>
     );
   }
 
+  /// Student List tile
   Widget _studentTile(Student student) {
     return ListTile(
       isThreeLine: false,
@@ -190,7 +244,7 @@ class _StudentListPageState extends State<StudentListPage>
         final result = await Navigator.push(
           context,
           MaterialPageRoute(
-            builder: (context) => AddStudentPage(
+            builder: (context) => AddAndUpdateStudentPage(
               rollNo: student.rollNo,
               firstName: student.firstName,
               lastName: student.lastName,
@@ -198,6 +252,7 @@ class _StudentListPageState extends State<StudentListPage>
               studentClass: student.studentClass,
               cities: student.cities,
               isUpdate: true,
+              isFavourite: student.isFavourite,
             ),
           ),
         );
@@ -240,36 +295,42 @@ class _StudentListPageState extends State<StudentListPage>
           ),
         ),
       ),
-      trailing: Switch(
-        value: student.isFavourite,
-        onChanged: (value) {
-          setState(() {
-            student.isFavourite = value;
+      trailing: Row(
+        mainAxisSize: .min,
+        mainAxisAlignment: .end,
+        children: [
+          IconButton(
+            onPressed: () {
+              setState(() {
+                student.isFavourite = !student.isFavourite;
 
-            if (student.isFavourite) {
-              ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(
-                  content: Text('Added to favourites'),
-                  backgroundColor: Colors.green,
-                  duration: Duration(milliseconds: 700),
-                ),
-              );
-            } else {
-              ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(
-                  content: Text('Removed from favourites'),
-                  backgroundColor: Colors.red[500],
-                  duration: Duration(milliseconds: 700),
-                ),
-              );
-            }
-            SharedPrefService.updateStudent(student);
-          });
-        },
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(
+                    content: Text(
+                      student.isFavourite
+                          ? 'Added to favourites'
+                          : 'Removed from favourites',
+                    ),
+                    backgroundColor: student.isFavourite
+                        ? Colors.green
+                        : Colors.red[500],
+                    duration: Duration(milliseconds: 700),
+                  ),
+                );
+
+                SharedPrefService.updateStudent(student);
+              });
+            },
+            icon: student.isFavourite
+                ? Icon(Icons.star, color: Colors.amber)
+                : Icon(Icons.star_border_outlined),
+          ),
+        ],
       ),
     );
   }
 
+  /// Favourite Student's list
   Widget _favouriteStudentList() {
     List<Student>? favouriteList = filteredStudents
         .where((student) => student.isFavourite == true)
@@ -278,11 +339,38 @@ class _StudentListPageState extends State<StudentListPage>
       itemCount: favouriteList.length,
       itemBuilder: (context, index) {
         Student student = favouriteList[index];
-        return _studentTile(student);
+
+        return Dismissible(
+          key: Key(student.rollNo.toString()),
+          confirmDismiss: (direction) async {
+            if (direction == DismissDirection.endToStart) {
+              student.isFavourite = !student.isFavourite;
+              SharedPrefService.updateStudent(student);
+              setState(() {});
+
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(content: Text('Removed from favourites')),
+              );
+              // await _showDeleteDialog(context, filteredStudents, index);
+              log('Deleted');
+            }
+            return null;
+          },
+          background: Container(color: Colors.white),
+
+          secondaryBackground: Container(
+            color: Colors.red[500],
+            alignment: Alignment.centerRight,
+            padding: EdgeInsets.only(right: 20),
+            child: Icon(CupertinoIcons.delete),
+          ),
+          child: _studentTile(student),
+        );
       },
     );
   }
 
+  /// Searchbar
   Widget _searchField() {
     return Container(
       color: Colors.transparent,
@@ -320,6 +408,7 @@ class _StudentListPageState extends State<StudentListPage>
     );
   }
 
+  /// Bottom sheet for sorting option
   Future<dynamic> _showBottomSheet() {
     List items = ["Name (A - Z)", "Name (Z - A)", "Roll No ↓", "Roll No ↑"];
     String? selectedValue = "Roll No ↓";
@@ -404,6 +493,53 @@ class _StudentListPageState extends State<StudentListPage>
               ],
             ),
           ),
+        );
+      },
+    );
+  }
+
+  Future _showDeleteDialog(
+    BuildContext context,
+    List<Student> studentList,
+    int index,
+  ) {
+    return showDialog(
+      context: context,
+      builder: (BuildContext context) {
+        return AlertDialog(
+          title: Text('Delete'),
+          content: Text(
+            'Are you sure you want to delete this record?',
+            style: TextStyle(fontSize: 18),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () {
+                Navigator.pop(context, true);
+              },
+              child: Text(
+                'No',
+                style: TextStyle(fontSize: 18, color: Colors.black),
+              ),
+            ),
+            TextButton(
+              onPressed: () async {
+                await SharedPrefService.deleteStudent(
+                  studentList[index].rollNo,
+                ).then((_) {
+                  if (!context.mounted) return;
+                  Navigator.pop(context);
+                  studentList.removeAt(index);
+                  setState(() {});
+                });
+                log('Deleted');
+              },
+              child: Text(
+                'Yes',
+                style: TextStyle(fontSize: 18, color: Colors.red),
+              ),
+            ),
+          ],
         );
       },
     );

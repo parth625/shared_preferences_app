@@ -90,6 +90,7 @@ class _DisplayPageState extends State<DisplayPage> {
 
                           await prefs.clear();
 
+                          if(!context.mounted) return;
                           ScaffoldMessenger.of(context).showSnackBar(
                             SnackBar(content: Text('Data cleared')),
                           );

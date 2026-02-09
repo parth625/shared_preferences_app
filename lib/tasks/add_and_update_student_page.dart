@@ -6,7 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:shared_pref_app/models/user.dart';
 import 'package:shared_pref_app/services/shared_pref_service.dart';
 
-class AddStudentPage extends StatefulWidget {
+class AddAndUpdateStudentPage extends StatefulWidget {
   final bool isUpdate;
   final int? rollNo;
   final String? firstName;
@@ -14,9 +14,12 @@ class AddStudentPage extends StatefulWidget {
   final String? studentClass;
   final String? state;
   final List<String>? cities;
+  final bool? isFavourite;
+  final bool isFavouriteAdd;
 
-  const AddStudentPage({
+  const AddAndUpdateStudentPage({
     super.key,
+
     this.isUpdate = false,
     this.rollNo,
     this.firstName,
@@ -24,13 +27,16 @@ class AddStudentPage extends StatefulWidget {
     this.cities,
     this.state,
     this.studentClass,
+    this.isFavourite = false,
+    this.isFavouriteAdd = false,
   });
 
   @override
-  State<AddStudentPage> createState() => _AddStudentPageState();
+  State<AddAndUpdateStudentPage> createState() =>
+      _AddAndUpdateStudentPageState();
 }
 
-class _AddStudentPageState extends State<AddStudentPage> {
+class _AddAndUpdateStudentPageState extends State<AddAndUpdateStudentPage> {
   final GlobalKey<FormState> _formKey = GlobalKey<FormState>();
 
   TextEditingController firstNameController = TextEditingController();
@@ -40,6 +46,8 @@ class _AddStudentPageState extends State<AddStudentPage> {
   TextEditingController rollNoController = TextEditingController();
 
   String? selectedClass;
+
+  bool? isFavourite;
 
   final Map<String, List<String>> stateCityMap = {
     'Gujarat': ['Ahmedabad', 'Surat', 'Vadodara', 'Rajkot', 'Savarkundla'],
@@ -69,6 +77,14 @@ class _AddStudentPageState extends State<AddStudentPage> {
     getStudentDetails();
   }
 
+  @override
+  void dispose() {
+    firstNameController.dispose();
+    lastNameController.dispose();
+    rollNoController.dispose();
+    super.dispose();
+  }
+
   void getStudentDetails() {
     if (widget.isUpdate) {
       rollNoController.text = widget.rollNo.toString();
@@ -77,6 +93,8 @@ class _AddStudentPageState extends State<AddStudentPage> {
       selectedClass = widget.studentClass;
       selectedState = widget.state;
       cityList = stateCityMap[widget.state] ?? [];
+      isFavourite = widget.isFavourite;
+      // log('$isFavourite');
 
       selectedCities =
           widget.cities?.where((city) => cityList.contains(city)).toList() ??
@@ -246,6 +264,53 @@ class _AddStudentPageState extends State<AddStudentPage> {
                   },
                 ),
 
+                /// Add to Favourite if Update
+                widget.isUpdate
+                    ? Row(
+                        mainAxisAlignment: .spaceBetween,
+                        children: [
+                          Text('Add to Favourite'),
+                          Switch(
+                            value: isFavourite ?? false,
+                            onChanged: (value) {
+                              setState(() {
+                                isFavourite = value;
+
+                                setState(() {
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    SnackBar(
+                                      content: Text(
+                                        value
+                                            ? 'Added to favourites'
+                                            : 'Removed from favourites',
+                                      ),
+                                      backgroundColor: value
+                                          ? Colors.green
+                                          : Colors.red,
+                                      duration: Duration(milliseconds: 700),
+                                    ),
+                                  );
+                                });
+
+                                SharedPrefService.updateStudent(
+                                  Student(
+                                    rollNo: int.parse(rollNoController.text),
+                                    firstName: firstNameController.text,
+                                    lastName: lastNameController.text,
+                                    studentClass: selectedClass ?? '',
+                                    state: selectedState ?? '',
+                                    cities: selectedCities,
+                                    isFavourite: isFavourite ?? false,
+                                  ),
+                                );
+                              });
+                            },
+                          ),
+                        ],
+                      )
+                    : SizedBox(),
+
+                /// Buttons
                 widget.isUpdate
                     ?
                       /// Update
@@ -255,7 +320,7 @@ class _AddStudentPageState extends State<AddStudentPage> {
                           Expanded(
                             child: ElevatedButton(
                               onPressed: () async {
-                                _showDialog(context);
+                                _showDeleteDialog(context);
                               },
                               style: ElevatedButton.styleFrom(
                                 shape: RoundedRectangleBorder(
@@ -296,18 +361,17 @@ class _AddStudentPageState extends State<AddStudentPage> {
                                     studentClass: studentClass,
                                     state: state,
                                     cities: cities,
+                                    isFavourite: isFavourite ?? false,
                                   );
 
                                   try {
                                     await SharedPrefService.updateStudent(
                                       updatedStudent,
                                     );
-
+                                    if (!context.mounted) return;
                                     ScaffoldMessenger.of(context).showSnackBar(
                                       SnackBar(
-                                        content: Text(
-                                          "Student data updated",
-                                        ),
+                                        content: Text("Student data updated"),
                                         backgroundColor: Colors.green,
                                       ),
                                     );
@@ -350,14 +414,24 @@ class _AddStudentPageState extends State<AddStudentPage> {
                             String state = selectedState ?? '';
                             List<String> cities = selectedCities;
 
-                            Student student = Student(
-                              rollNo: rollNo,
-                              firstName: firstName,
-                              lastName: lastName,
-                              studentClass: studentClass,
-                              state: state,
-                              cities: cities,
-                            );
+                            Student student = widget.isFavouriteAdd
+                                ? Student(
+                                    rollNo: rollNo,
+                                    firstName: firstName,
+                                    lastName: lastName,
+                                    studentClass: studentClass,
+                                    state: state,
+                                    cities: cities,
+                                    isFavourite: true,
+                                  )
+                                : Student(
+                                    rollNo: rollNo,
+                                    firstName: firstName,
+                                    lastName: lastName,
+                                    studentClass: studentClass,
+                                    state: state,
+                                    cities: cities,
+                                  );
 
                             try {
                               await SharedPrefService.addStudent(student);
@@ -365,7 +439,7 @@ class _AddStudentPageState extends State<AddStudentPage> {
                               setState(() {});
 
                               log('Added');
-
+                              if (!context.mounted) return;
                               Navigator.pop(context, true);
                             } catch (e) {
                               ScaffoldMessenger.of(context).showSnackBar(
@@ -395,7 +469,7 @@ class _AddStudentPageState extends State<AddStudentPage> {
     );
   }
 
-  Future _showDialog(BuildContext context) {
+  Future _showDeleteDialog(BuildContext context) {
     return showDialog(
       context: context,
       builder: (BuildContext context) {
